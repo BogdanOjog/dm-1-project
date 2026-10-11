@@ -1,0 +1,17 @@
+name: dm1
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pandas
+  - matplotlib
+  - seaborn
+  - scipy
+  - imbalanced-learn
+  - scikit-learn
+  - ipykernel
+  - numpy
+  - mlxtend
+  - jupyterlab
+  - libblas[build=*openblas]
+prefix: C:\Users\Facultate\anaconda3\envs\dm1
