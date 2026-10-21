@@ -2,16 +2,23 @@ name: dm1
 channels:
   - conda-forge
 dependencies:
+  # --- Python ---
   - python=3.12
-  - pandas
-  - matplotlib
-  - seaborn
-  - scipy
-  - imbalanced-learn
-  - scikit-learn
-  - ipykernel
-  - numpy
-  - mlxtend
+
+  # --- Analysis libraries: pinned versions (they affect results) ---
+  - numpy=2.5.4
+  - pandas=3.0.6
+  - scipy=1.18.1
+  - scikit-learn=1.9.1
+  - matplotlib=3.11.2
+  - seaborn=0.13.2
+  - mlxtend=0.25.0
+  - imbalanced-learn=0.14.2
+
+  # --- Linear algebra: OpenBLAS instead of MKL (avoids the Windows MKL error) ---
+  - libblas=*=*openblas
+
+  # --- Tools: not pinned (they do not affect results) ---
   - jupyterlab
-  - libblas[build=*openblas]
-prefix: C:\Users\Facultate\anaconda3\envs\dm1
+  - ipykernel
+  - nbstripout
