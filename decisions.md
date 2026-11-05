@@ -130,3 +130,66 @@ Based on these results, I propose that we drop `year_median`, because it is redu
 - **log(1 + x)**: `price_median`, `vehicle_age_median`.
 - `savings_amount_median`: new variable `has_savings` (0/1) + **sqrt** for sellers with savings > 0.
 - No transformation: `mileage_median`, `owner_count_median`.
+
+## Member 1 – Correlation analysis (week 2)
+
+Notebook: `notebooks/01d_correlations.ipynb`
+Figures: `correlation_heatmap.pdf`, `correlation_scatter_strong.pdf`
+
+---
+
+### 1. Method
+
+I used the Pearson correlation on all 24 numeric variables of the dataset. For the variables I transformed in week 1 I used the transformed version (log price, log age, sqrt savings). Pearson measures only linear relations, and on the original variables the long tails made it underestimate them: between mileage and price r goes from −0.68 on the original price to −0.86 on the log price, and between owner count and price from −0.51 to −0.71. The variables of the other members are still in their original form until the decision meeting.
+
+I tested three thresholds: |r| ≥ 0.9 gives 1 pair, |r| ≥ 0.8 gives 10 pairs and |r| ≥ 0.7 gives 21 pairs. I used 0.7 to choose the pairs to examine, and I propose for elimination only the pairs with |r| ≥ 0.8 where the two variables also measure the same thing. A strong correlation alone is not enough: two variables can be correlated because they depend on a common factor, while still meaning different things.
+
+---
+
+### 2. Strong pairs (|r| ≥ 0.8)
+
+| Pair | r | Same meaning? | Proposal |
+|---|---|---|---|
+| `highway_fuel_economy_median` – `city_fuel_economy_median` | 0.94 | yes, both measure fuel efficiency | drop one or replace both with their mean (check missing values with Member 2) |
+| `log_vehicle_age_median` – `mileage_median` | 0.89 | no: age vs distance driven, older cars have more miles | keep both |
+| `log_vehicle_age_median` – `year_median` | −0.89 | yes: age ≈ 2020 − year | drop `year_median` |
+| `pct_is_new` – `log_vehicle_age_median` | −0.88 | no (see findings) | keep both, choose one for clustering |
+| `mileage_median` – `log_price_median` | −0.86 | no: both depend on how new the cars are | keep both |
+| `length_median` – `fuel_tank_volume_median` | 0.84 | partly: both depend on the size of the car | to decide with Member 2 |
+| `n_listing_days` – `n_listings` | 0.84 | partly: cars vs days, both measure activity | check the definitions with Member 3 |
+| `pct_is_new` – `sqrt_savings_amount_median` | −0.83 | no (see findings) | keep both |
+| `fuel_tank_volume_median` – `engine_displacement_median` | 0.83 | partly: both depend on the size and design of the car | to decide with Member 2 |
+| `year_median` – `mileage_median` | −0.83 | – | removed together with `year_median` |
+
+---
+
+### 3. Main findings
+
+**Block "new vs used".** `pct_is_new`, `log_vehicle_age_median`, `mileage_median`, `sqrt_savings_amount_median`, `log_price_median` and `owner_count_median` are all strongly correlated with each other. They describe the same dimension: how new the seller's inventory is. If we keep all of them for clustering, this dimension will weigh too much in the distances, and K-Means will probably just split the sellers into new car and used car sellers.
+
+**`pct_is_new` vs `log_vehicle_age_median` (−0.88).** `pct_is_new` is the share of new cars in the seller's inventory (0.6 = 60% new cars). The two variables are not the same: a seller with 6 new cars and 4 cars of 10 years has a median age of 0, like a seller with only new cars, but `pct_is_new` is 0.6 for the first and 1.0 for the second. The median age does not see the used part of a mixed inventory.
+
+**`pct_is_new` vs savings (−0.83).** All sellers with `pct_is_new` ≥ 0.5 have savings equal to 0. New cars are sold at their list price, so they have no saving compared to the market, and when they are more than half of the inventory the median saving becomes 0. This explains most of the 36.8% zeros found in week 1. Between 0 and 0.5 the savings decrease as the share of new cars grows, so the relation is not linear, even if r = −0.83. I deepend the analysis and found that 4,513 of the 5,100 zeros (88.5%) come from sellers with at least half new cars. The remaining 587 are used car sellers with more listings (median 57 vs 36), lower mileage (38,436 vs 77,272 miles) and higher prices (about 22,500 vs 15,800 USD) than the used car sellers with savings: they probably sell newer used cars at market price, which would explain their zero savings.
+
+**`mileage_median` vs `log_price_median` (−0.86).** The relation is almost linear on the log scale, which means that the price drops by about the same percentage for every extra mile driven. There is a vertical band at mileage ≈ 0 (new car sellers) with a very wide range of prices.
+
+**`length_median` vs `fuel_tank_volume_median` (0.84).** The relation is linear, but there are horizontal lines (e.g. around 26), probably because the values are medians and many sellers are dominated by the same popular model. For longer cars the points are more spread, so the redundancy is strong but not perfect.
+
+**`year_median` vs `log_vehicle_age_median`.** r is −0.89 instead of −0.99 on the original data, because applying the log to only one of the two variables bends a linear relation. The redundancy is the same.
+
+**Size and engine variables.** `length_median`, `width_median`, `height_median`, `fuel_tank_volume_median`, `engine_displacement_median` and `horsepower_median` are correlated with each other, because bigger cars usually have bigger engines and tanks. They could be combined into fewer variables, but size and engine power are different concepts, and the variables have different units, so they have to be standardized (z-score) first. PCA could be used to combine them.
+
+**Other scatter plots.** In the plots with `log_vehicle_age_median` the points form lines at fixed values. They correspond to whole ages: 0, 1, 2 and 3 years become 0, 0.69, 1.10 and 1.39 after the log. The age takes only whole or half values, so after the log it keeps the same fixed levels, and they get closer to each other for older cars. An interesting pattern is the one between `pct_is_new` and `log_vehicle_age_median`: a high share of new cars appears only for sellers with a median age of 0 to 3 years, while sellers with older cars have almost no new cars. There are also a few sellers with a median age of 0 and no new cars, probably sellers of used cars from the current year. For `engine_displacement_median` the points form vertical lines around values like 2,000, 2,500, 3,000 and 3,500 cm³. I assume that these are the most common engine sizes, and that manufacturers avoid less standard values like 2,220 or 2,750 cm³.
+
+
+
+---
+
+### 4. Proposals for the decision meeting
+
+- Drop `year_median` (confirmed by the correlation analysis).
+- City / highway fuel economy: drop one or replace them with their mean (with Member 2).
+- Size and engine variables: keep them for now; consider a combined variable or PCA after standardization (with Member 2).
+- `n_listings` / `n_listing_days`: check what each one measures before deciding (with Member 3).
+- `pct_is_new` and `log_vehicle_age_median`: keep both in the dataset, use only one of them for clustering.
+- Clustering: use only 1–2 variables from the "new vs used" block, so that it does not dominate the distances.
