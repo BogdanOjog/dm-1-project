@@ -44,7 +44,7 @@ For `pct_theft_title`, 20.4% of the low sellers have at least one car with a the
 
 Low and medium are almost the same for all variables (for example 107 vs 88 listings, 2 vs 2 years); the difference is between high and the other two classes.
 
-**Box plots.** The boxes of the three classes overlap for all variables. `n_listings` and `n_listing_days` show the clearest difference. For `vehicle_age_median` and `mileage_median` the difference is in the lower part of the box: Q1 is 0 for low and medium (sellers with mostly new cars), and about 1 year and 8,000 miles for high. For `price_median` the medians differ, but the boxes are almost the same. No variable separates the classes alone.
+**Box plots.** The boxes of the three classes overlap for all variables. `n_listings` and `n_listing_days` show the clearest difference. For `vehicle_age_median` Q1 is 0 in all three classes; the difference is in the median (2 years for low and medium, 4 for high) and in Q3 (6.5, 7 and 8 years). For `mileage_median` the difference is in the lower part of the box: Q1 is about 0 for low and medium (sellers with mostly new cars) and about 8,000 miles for high. For `price_median` the medians differ, but the boxes are almost the same. No variable separates the classes alone.
 
 ---
 
