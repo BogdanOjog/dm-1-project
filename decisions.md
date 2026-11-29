@@ -125,7 +125,7 @@ Based on these results, I propose that we drop `year_median`, because it is redu
   - `vehicle_age_median` (1): recover as 2020 − `year_median`;
   - `mileage_median` (1): the seller has only used cars (pct_is_new = 0, median age 17), so it is filled with the median mileage of sellers with the same age:151410 ;
   - `owner_count_median` (39): 0 for sellers with only new cars, median for the others.
-- The 159 sellers with `year_median + vehicle_age_median ≥ 2022`: recompute age as 2020 − `year_median`.
+- The 159 sellers with `year_median + vehicle_age_median ≥ 2022`: recompute age as 2020 − `year_median`. **Updated in the data preparation:** the age is recomputed for all sellers (see `treatment_per_variable.md`).
 - **Drop** `year_median` (redundant with `vehicle_age_median`).
 - **log(1 + x)**: `price_median`, `vehicle_age_median`.
 - `savings_amount_median`: new variable `has_savings` (0/1) + **sqrt** for sellers with savings > 0.

@@ -44,8 +44,7 @@ This section collects all the data quality problems found in the analysis of all
 
 | Problem | Sellers | Explanation | Proposal |
 |---|---|---|---|
-| `year_median` + `vehicle_age_median` ≠ 2020 | 1,795 (13%) | longer activity period (median 451.5 vs 348 days), listings in different years | – (`year_median` is removed) |
-| `year_median` + `vehicle_age_median` ≥ 2022 | 159 (1.15%) | mixed inventory and many listings: the two medians were probably computed on different subsets of cars | recompute the age as 2020 − `year_median` |
+| `year_median` + `vehicle_age_median` ≠ 2020 | 1,795 (13%): 1,001 above 2020, 794 below | Above 2020: 99–100% of the sellers have new cars, and the age computed from the year fits the mileage much better (median error 3,435 and 682 miles vs 14,850 and 27,300 with the recorded age). Below 2020: 89% have no new cars, and the test gives almost the same error with both ages (14,465 vs 13,845). The cause cannot be determined from the seller-level data | recompute the age of all sellers as 2020 − `year_median` (minimum 0), so that the age has one definition; 1,778 ages change, 87.5% of them by at most 1 year |
 | `savings_amount_median` = 0 | 5,100 (36.8%) | 4,513 sellers with at least half new cars (sold at list price) and 587 sellers of newer used cars at market price | not missing values; new variable `has_savings` |
 
 ---
