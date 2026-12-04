@@ -8,23 +8,32 @@ from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_har
 
 PROC = Path(__file__).resolve().parent.parent / "data" / "processed"
 
-# the 12 variables chosen in notes_correlations_clean.md
-CLUST_COLS = ["mileage_median", "pct_is_new", "log_fuel_tank_volume_median", "log_n_listings",
-              "sqrt_listing_span_days", "sqrt_activity_rate", "log_daysonmarket_median",
-              "highway_fuel_economy_median", "height_median", "width_median",
-              "back_legroom_median", "sqrt_pct_isCab"]
+# first list: the 12 variables from notes_correlations_clean.md (no pair with |r| >= 0.8)
+CLUST_COLS_12 = ["mileage_median", "pct_is_new", "log_fuel_tank_volume_median", "log_n_listings",
+                 "sqrt_listing_span_days", "sqrt_activity_rate", "log_daysonmarket_median",
+                 "highway_fuel_economy_median", "height_median", "width_median",
+                 "back_legroom_median", "sqrt_pct_isCab"]
 
-# the same variables in their original form, to describe the clusters in real units
+# second list: one or two variables per concept
+# stock newness: mileage, pct_is_new | seller size: n_listings |
+# behaviour and sales speed: activity rate, days on market | car type: fuel tank, highway MPG
+CLUST_COLS_7 = ["mileage_median", "pct_is_new", "log_n_listings",
+                "sqrt_activity_rate", "log_daysonmarket_median",
+                "log_fuel_tank_volume_median", "highway_fuel_economy_median"]
+
+CLUST_COLS = CLUST_COLS_12   # default, so the notebooks already written still work
+
+# variables in their original form, to describe the clusters in real units
 DESCR_COLS = ["mileage_median", "pct_is_new", "fuel_tank_volume_median", "n_listings",
               "listing_span_days", "activity_rate", "daysonmarket_median",
               "highway_fuel_economy_median", "height_median", "width_median",
               "back_legroom_median", "pct_isCab"]
 
 
-def load_data():
-    """Clean dataset + standardized matrix of the clustering variables."""
+def load_data(cols=CLUST_COLS_12):
+    """Clean dataset + standardized (z-score) matrix of the chosen clustering variables."""
     clean = pd.read_csv(PROC / "sellers_clean.csv")
-    X = StandardScaler().fit_transform(clean[CLUST_COLS])
+    X = StandardScaler().fit_transform(clean[cols])
     return clean, X
 
 
