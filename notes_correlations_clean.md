@@ -63,4 +63,6 @@ In the distance between two sellers, each variable adds one term. If several var
 | `front_legroom_median` | almost constant (IQR 0.9 inches) |
 | `pct_salvage`, `pct_theft_title` | dominated by zeros (90.8% and 84.6%): after standardization the few sellers above 0 end up far from all the others and would dominate the distances |
 
-`highway_fuel_economy_median` (10 sellers above 60 MPG) and `back_legroom_median` (3 sellers with 0) also have a few extreme values, but they are kept as they are, because these sellers are too few to matter. To be checked in the clustering results: whether any cluster is made only of these sellers. If they influence the results, their values will be treated (for example capped) and the clustering repeated.
+`highway_fuel_economy_median` (10 sellers above 60 MPG) and `back_legroom_median` (3 sellers with 0) also have a few extreme values, but they are kept as they are, because these sellers are too few to matter. To be checked in the clustering results: whether any cluster is made only of these sellers.
+
+**Result of the check.** With the 12 variables, DBSCAN puts all 10 highway sellers and all 3 back legroom sellers in the noise. With the 7-variable list, K-Means with k = 8 puts the 10 highway sellers (8 electric, 2 gasoline) in a cluster of their own. They are kept: the MPGe of the electric cars is comparable with MPG in energy terms, so the cluster describes sellers of very efficient cars; the 2 gasoline sellers remain marked as suspicious.S

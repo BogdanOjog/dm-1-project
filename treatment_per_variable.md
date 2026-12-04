@@ -53,13 +53,14 @@ They are real values, so they are **kept**. Their influence is reduced by the tr
 
 ### `vehicle_age_median`
 - **Transformation:** log(1 + x). We use 1 + x because many sellers have a median age of 0 (new cars).
-- **Justification:** g = 2.32 before, 0.00 after log; the outliers go from 62 to 0.
+- **Justification:** on the recomputed ages, g = 2.26 before and 0.05 after log (on the recorded ages: 2.32 and 0.00; the outliers went from 62 to 0).
 - **Recomputed for all sellers:** `vehicle_age_median` = 2020 − `year_median`, with 0 as minimum. The recorded age is replaced.
   - In theory the sum `year_median` + `vehicle_age_median` should always be 2020: if, for each car, age = 2020 − year, the same holds for the medians computed on the same cars. In the data it is 2020 for 12,047 sellers (87%); for the others it ranges from 2015 to 2024.
   - **Sum above 2020** (1,001 sellers: 842 between 2020.5 and 2021.5, 159 at 2022 or more). I compared each seller's mileage with the median mileage of the consistent sellers (sum = 2020) of the same age. The median error is 14,850 and 27,300 miles with the recorded age, but only 3,435 and 682 miles with the age computed from the year, so the recorded age is wrong here. Almost all of these sellers have new cars (99.0% and 100%). Having new cars is necessary, but not sufficient: 44.7% of the consistent sellers also have new cars. The exact cause cannot be determined from the seller-level data.
   - **Sum below 2020** (794 sellers, 89% without new cars). The test gives almost the same error with both ages (13,845 vs 14,465), so it does not say which one is correct. The age computed from the year is used anyway, so that the age has a single definition for all sellers. For 750 of them the change is only 0.5–1 year (sums 2019 and 2019.5).
   - 1 seller (row 3520) has no recorded age; with `year_median` = 2020 the age becomes 0.
-  - Sellers with `year_median` = 2021 would get −1; they get **0** (2021 model year cars).
+  - Sellers with `year_median` above 2020 (2020.5 or 2021) would get a negative age; they get **0**.
+  - In total 1,778 ages change. 18 sellers with a sum different from 2020 keep their age, because their recorded age was already 0 and the recomputed one is also 0 after setting the minimum (17 with `year_median` 2021, 1 with 2020.5).
   - Limitation: how the recorded age was computed (which reference year) is not described in the project guidelines.
 - `year_median` is removed after the age is recomputed.
 
@@ -201,8 +202,8 @@ Exception: `front_legroom_median` (41.2 – 42.0), which almost does not vary.
 - **Kept:** only `highway_fuel_economy_median` (decision 1).
 - **Transformation:** none.
 - **Justification:** the skewness (g = 8.10 for city, 3.88 for highway) comes almost entirely from 10 sellers above 60 MPG. Without them, g = 0.73 and 0.30. So the special cases are treated, not transformed.
-  - **8 electric car sellers** have values in MPGe, a different unit. They are real and are kept.
-  - **2 gasoline sellers** have 72 and 71.5 MPG. They are the only sellers above 60 MPG without electric cars. They are marked as suspicious, but kept.
+  - **8 electric car sellers**: MPGe is defined on the energy of one gallon of gasoline (33.7 kWh), so it is comparable with MPG in energy terms; the high values show a real difference in efficiency. (MPGe does not include the losses of producing the electricity and says nothing about costs.)
+  - **2 gasoline sellers** have 72 and 71.5 MPG in the city and 67.5 and 72.5 MPG on the highway. They are the only sellers above 60 MPG without electric cars. They are marked as suspicious, but kept.
 - **Missing values:** the same 16 sellers for city and highway.
 
 ---
