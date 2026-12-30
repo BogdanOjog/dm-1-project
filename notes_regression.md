@@ -1,103 +1,111 @@
 ## Regression
 
 Notebook: `notebooks/05_regression.ipynb`
+Figure: `regression_report.pdf`
 
-### 1. What we predict and how we check it
+Target: `log_price_median` = log(1 + price), because the price has a long right tail.
 
-We predict the median price of the cars a seller lists. Price has a long right tail, so we use
-log(1 + price), the column `log_price_median` that comes from the data preparation.
+---
 
-Every model is fitted on the training sellers and scored once on the test sellers, with the
-shared split of the group (`src/split.py`, seed 42): 9,690 training sellers and 4,153 test
-sellers, with the same share of each rating class in both parts.
+### 1. Setup
 
-MSE is in squared log(1 + price) units, so the values are small and not readable as euros. R² is
-easier: it is the share of the variance the model explains.
+- The same split as for the classification (`src/split.py`, seed 42): 9,690 training sellers and 4,153 test sellers.
+- The parameters were chosen with 5-fold cross-validation on the training part, with the lowest MSE. The test part was used once.
+- KNN standardizes the variables inside the model, so the scaling is learned only on the training folds.
+- **MSE** is in squared units of the log price. **R²** is the share of the variance that is explained. The **median error**, in % of the price, is easier to read.
+- The savings were left out: they probably depend on the price (hypothesis).
 
-### 2. The models and the settings we tested
+### 2. Choice of the variables
 
-| Model | Variables | Settings tested |
+Correlations on the training part:
+
+| Variable | r with the log price | r with mileage |
 |---|---|---|
-| Mean baseline | none | predicts the average training price |
-| Simple linear regression | `mileage_median` | – |
-| Multiple linear regression | `mileage_median`, `log_horsepower_median`, `log_n_listings`, `log_daysonmarket_median` | – |
-| Decision tree | the same four | `max_depth` 3, 5, 8, 12, unlimited; `min_samples_leaf` 5, 15, 30, 60 |
-| KNN | the same four, standardized | `n_neighbors` 3, 5, 11, 21, 41, 81; `weights` uniform or distance; Manhattan or Euclidean distance |
+| `mileage_median` | −0.86 | 1.00 |
+| `log_vehicle_age_median` | −0.79 | 0.90 |
+| `owner_count_median` | −0.71 | 0.78 |
+| `pct_is_new` | 0.65 | −0.76 |
+| `log_n_listings` | 0.58 | −0.69 |
+| `width_median` | 0.51 | −0.28 |
+| `log_horsepower_median` | 0.47 | −0.13 |
+| `log_daysonmarket_median` | −0.01 | 0.02 |
 
-The settings of the tree and of KNN were chosen with 5-fold cross validation on the training
-sellers, minimizing MSE. KNN standardizes the four variables inside the model, so the scaling is
-learned on the training part only.
+- **Simple regression:** mileage, the strongest correlation.
+- **Multiple regression, tree and KNN:** mileage, log horsepower, log listings, log days on market, one for each concept. Age, owner count and `pct_is_new` repeat the information of the mileage.
 
-Why these four variables: mileage says how used the stock is, horsepower the kind of cars,
-number of listings the size of the seller, days on market how fast the stock moves. We left out
-every price and savings column, the rating and the seller id. We also did not put age and
-new-car share next to mileage: the three of them measure the same thing, how new the stock is,
-and the model would then use three versions of one signal.
+### 3. Linear models
 
-### 3. Results on the test sellers
+**Simple:** log(1 + price) = 10.403 − 1.034·10⁻⁵ × mileage. Each 10,000 extra miles lower the price by about 10%.
 
-| Model | Test MSE | Test R² |
+**Multiple:** intercept 4.953. The coefficients have different units, so they are compared for an increase of one standard deviation:
+
+| Variable | Coefficient | Effect of 1 std on the log price |
 |---|---|---|
-| Mean baseline | 0.3853 | −0.0002 |
-| Simple linear regression | 0.0975 | 0.7468 |
-| Multiple linear regression | 0.0501 | 0.8699 |
-| Decision tree | 0.0423 | 0.8901 |
-| KNN | 0.0428 | 0.8888 |
+| mileage | −9.62·10⁻⁶ | −0.497 |
+| log horsepower | 0.989 | 0.228 |
+| log listings | 0.0083 | 0.010 |
+| log days on market | −0.0063 | −0.004 |
 
-The chosen settings were `min_samples_leaf` = 30 with no depth limit for the tree, and
-`n_neighbors` = 21, Manhattan distance and distance weights for KNN.
+Mileage is the strongest, then horsepower. Listings and days on market add almost nothing.
 
-The simple line is
-log(1 + median price) = 10.403 − 1.034·10⁻⁵ × median mileage.
-The slope is tiny because mileage is counted in miles: every 10,000 miles take about 0.10 off
-the log price, around 10%.
+### 4. Parameters of the non-linear models
 
-The coefficients of the multiple regression are −9.62·10⁻⁶ for mileage, 0.989 for log
-horsepower, 0.0083 for log listings and −0.0063 for log days on market, with intercept 4.953.
-Horsepower is by far the strongest: one more unit of log horsepower is worth almost one unit of
-log price.
+**Tree** (MSE in cross-validation):
 
-### 4. What the numbers say
+| Depth | leaf 5 | leaf 15 | leaf 30 | leaf 60 |
+|---|---|---|---|---|
+| 3 | 0.0737 | 0.0737 | 0.0737 | 0.0737 |
+| 5 | 0.0486 | 0.0484 | 0.0487 | 0.0504 |
+| 8 | 0.0443 | 0.0426 | 0.0428 | 0.0449 |
+| 12 | 0.0495 | 0.0433 | 0.0422 | 0.0447 |
+| no limit | 0.0524 | 0.0435 | **0.0421** | 0.0447 |
 
-- Mileage alone explains 75% of the variance and the line goes down, as expected.
-- The four variables together reach 0.87. Most of the gain comes from horsepower, which
-  separates cheap city cars from expensive ones.
-- The tree wins with 0.89. It wins because the relation is not a straight line: in the scatter
-  plot the prices are spread over a wide range for low mileage and get much closer as mileage
-  grows, so one slope for every seller is too simple, and a tree can split the sellers instead.
-- KNN is practically tied with the tree (0.8888 against 0.8901) but it cannot say which variable
-  matters, and it has to keep all 9,690 training sellers to answer.
-- Both non-linear models beat the multiple regression by only 0.02 in R², so a good part of the
-  price is simply not in these variables.
+**KNN** (MSE in cross-validation):
 
-### 5. Where the model is wrong
+| k | Manhattan, equal | Manhattan, distance | Euclidean, equal | Euclidean, distance |
+|---|---|---|---|---|
+| 3 | 0.0538 | 0.0543 | 0.0539 | 0.0543 |
+| 5 | 0.0487 | 0.0489 | 0.0489 | 0.0492 |
+| 11 | 0.0452 | 0.0452 | 0.0454 | 0.0454 |
+| 21 | 0.0445 | **0.0440** | 0.0450 | 0.0445 |
+| 41 | 0.0454 | 0.0444 | 0.0461 | 0.0450 |
+| 81 | 0.0479 | 0.0463 | 0.0487 | 0.0470 |
 
-Average error of the decision tree in four bands of the real price:
+Chosen: tree with no depth limit and leaves of at least 30 sellers (real depth 16, 247 leaves); KNN with k = 21, Manhattan, weighted by distance. Standard deviation over the folds: 0.003 for the tree, 0.0019 for KNN.
 
-| Real price band (log) | Sellers | Mean error | Mean absolute error |
+### 5. Results
+
+| Model | MSE train | MSE test | R² train | R² test | Median error |
+|---|---|---|---|---|---|
+| always the mean | 0.3857 | 0.3853 | 0 | −0.0002 | – |
+| simple | 0.1003 | 0.0975 | 0.7400 | 0.7468 | 18.7% |
+| multiple | 0.0493 | 0.0501 | 0.8722 | 0.8699 | 13.6% |
+| **tree** | 0.0343 | **0.0423** | 0.9112 | **0.8901** | **11.5%** |
+| KNN | 0 | 0.0428 | 1 | 0.8888 | 12.8% |
+
+- The training values of KNN say nothing: with distance weights each training seller is its own nearest neighbour.
+- The linear models do not overfit. The tree overfits a little (0.911 vs 0.890).
+- Difference of the MSE on the test part (95% interval): multiple − tree 0.0078 ± 0.0023; multiple − KNN 0.0073 ± 0.0021; KNN − tree 0.0005 ± 0.0016. So both non-linear models are better than the linear one, and there is no significant difference between them.
+
+### 6. Why the non-linear models are better
+
+Mean error of the multiple regression on six horsepower groups, from the weakest to the strongest cars: 0.021, 0.052, −0.039, −0.016, −0.045, 0.073. If the relation were linear, all would be close to 0. The tree stays within ±0.015. For the mileage the errors of the line are between −0.030 and 0.036.
+
+Importance in the tree: mileage 0.820, horsepower 0.173, listings 0.004, days on market 0.002. First split: mileage ≤ 63,234.
+
+### 7. Where the tree is wrong
+
+| Log price | Sellers | Mean error (observed − predicted) | Mean absolute error |
 |---|---|---|---|
 | 7.69 – 9.43 | 1,039 | −0.065 | 0.194 |
 | 9.43 – 10.01 | 1,038 | 0.004 | 0.151 |
 | 10.01 – 10.31 | 1,039 | −0.015 | 0.115 |
 | 10.31 – 12.37 | 1,037 | 0.083 | 0.154 |
 
-The model over-predicts the cheapest sellers and under-predicts the most expensive ones. This is
-the usual effect of a squared error: the tree prefers an answer in the middle of a group of very
-different sellers, so a rare cheap car is predicted too high and a rare expensive one too low.
-The middle bands are almost unbiased.
+The predictions are too high for the cheapest sellers and too low for the most expensive ones, because a tree predicts the mean of a leaf. The largest prediction is 107,650, so the 11 test sellers above 100,000 cannot be predicted well.
 
-### 6. Limits
+### 8. Conclusion and limits
 
-- The four variables describe the stock, not the seller's reputation or location, so part of the
-  price stays unexplained.
-- A tree with no depth limit fits the training data very closely (training R² 0.91 against 0.89
-  on test). The gap is small here, but the tree is still the least stable of the five models: a
-  different split of the data would change its leaves more than the linear model.
-- Distance-weighted KNN can predict a training seller from itself, so its training error is
-  meaningless; only the test numbers are used.
-
-### Figures
-
-- `figures/regression_simple_line.pdf` – price against mileage with the fitted line.
-- `figures/regression_observed_vs_predicted.pdf` – observed against predicted price for the
-  decision tree.
+- **Best model:** the tree, with the lowest error, although not significantly better than KNN. The multiple regression loses only 0.02 in R² and is easier to read.
+- The four variables were chosen from their meaning and correlations; other lists were not compared.
+- The missing values were filled before the split.

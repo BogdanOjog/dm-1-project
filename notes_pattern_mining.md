@@ -1,126 +1,133 @@
-## Pattern mining
+## Pattern Mining
 
 Notebook: `notebooks/06_pattern_mining.ipynb`
+Figures: `pattern_counts.pdf`, `pattern_rule_metric_histograms.pdf`
 
-### 1. How a seller becomes a transaction
+---
 
-Each seller is one transaction and each characteristic is an item. Three numeric variables are
-cut into three groups of the same size, using the quantiles of the training sellers only:
+### 1. From variables to items
+
+Each seller is a transaction with exactly **6 items**, one for each variable; there are **19 different items**. Everything is computed on the training part (9,690 sellers). Price, mileage, age and savings were left out, because they describe the same thing as `pct_is_new`.
+
+The numeric variables are cut at 1/3 and 2/3 of the training sellers:
 
 | Variable | low | medium | high |
 |---|---|---|---|
-| `n_listings` | up to 36 | 37 to 130 | more than 130 |
-| `daysonmarket_median` | up to 29 | 30 to 45 | more than 45 |
-| `pct_is_new` | no new cars (0) | up to 0.49 | more than 0.49 |
+| `n_listings` | ≤ 36 (0.340) | 37–130 (0.328) | > 130 (0.332) |
+| `daysonmarket_median` | ≤ 29 (0.340) | ≤ 45 (0.331) | > 45 (0.329) |
+| `pct_is_new` | 0 (0.531) | ≤ 0.489 (0.136) | > 0.489 (0.333) |
 
-The first cut of `pct_is_new` falls on 0 because more than half of the sellers have no new cars
-at all, so the "low" group is exactly the sellers with a used-only inventory.
+In brackets, the support. The groups of `pct_is_new` are not equal, because more than half of the sellers have no new cars.
+Other items: SUV 0.642, sedan 0.222, pickup 0.103, other 0.021, coupe 0.012; franchise 0.508, independent 0.492; rating low 0.186, medium 0.547, high 0.266.
 
-Body type (5 values after the preparation), franchise status (2 values) and the rating class
-(3 values) become one item each. That gives 19 items per seller, for example
-`n_listings=low`, `body_suv_crossover`, `franchise_independent`, `rating=high`.
+### 2. Frequent itemsets (Apriori)
 
-The cuts are learned on the training sellers and then applied to the test sellers, so no
-information from the test set goes into the items.
+| min_sup | all | closed | maximal | 1 | 2 | 3 | 4 | 5 | 6 | with low | with medium | with high |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0.01 | 1,073 | 958 | 125 | 19 | 120 | 341 | 379 | 183 | 31 | 170 | 310 | 206 |
+| 0.02 | 704 | 646 | 111 | 18 | 113 | 262 | 228 | 77 | 6 | 80 | 214 | 120 |
+| **0.05** | **343** | **322** | **68** | 17 | 90 | 147 | 77 | 12 | 0 | 21 | 99 | 41 |
+| 0.10 | 144 | 141 | 39 | 17 | 62 | 52 | 12 | 1 | 0 | 3 | 39 | 11 |
+| 0.20 | 41 | 41 | 14 | 14 | 20 | 7 | 0 | 0 | 0 | 0 | 8 | 1 |
+| 0.30 | 19 | 19 | 9 | 12 | 6 | 1 | 0 | 0 | 0 | 0 | 2 | 0 |
 
-### 2. Frequent itemsets
+- **5% was chosen:** at 20% no itemset with low is possible (its support is 0.186), and at 10% there are only 3.
+- Almost all the itemsets are closed, so they rarely repeat each other.
 
-Support is the share of sellers that contain the itemset. We tried five values:
+Interest = support / support expected if the items were independent (1 = no relation).
 
-| min_support | Frequent itemsets |
-|---|---|
-| 0.02 | 704 |
-| 0.05 | 343 |
-| 0.10 | 144 |
-| 0.20 | 41 |
-| 0.30 | 19 |
+| Itemset | Support | Interest |
+|---|---|---|
+| new low + independent | 0.487 | 1.86 |
+| listings low + new low + independent | 0.311 | 3.50 |
+| new high + franchise | 0.333 | 1.97 |
+| listings high + new high + franchise | 0.241 | 4.28 |
+| SUV + listings high + new high + franchise | 0.190 | 5.25 |
+| new low + independent + rating high | 0.162 | 2.33 |
+| listings low + new low + independent + rating high | 0.128 | 5.41 |
+| SUV + franchise + rating low | 0.083 | 1.36 |
 
-The drop is very fast. At 2% support there are hundreds of itemsets, most of them combinations of
-three or four items that only appear together in a small group of sellers. At 20% support only 41
-survive, and at 30% only 19, which is the number of single items that are common enough on their
-own. So the data has no large group of sellers that share many characteristics: the inventory of
-a seller is a few strong features, not a rich combination.
+They describe two opposite types: small independent sellers of used cars, and large franchise sellers of new cars.
 
-### 3. Association rules
+### 3. Association rules (support 5%)
 
-With support fixed at 5% we changed the minimum confidence:
+| min_conf | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 |
+|---|---|---|---|---|---|---|---|---|
+| rules | 1,937 | 1,456 | 962 | 695 | 499 | 367 | 237 | 159 |
+| to low | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| to medium | 98 | 98 | 98 | 73 | 27 | 0 | 0 | 0 |
+| to high | 38 | 25 | 9 | 0 | 0 | 0 | 0 | 0 |
 
-| min_confidence | Rules |
-|---|---|
-| 0.20 | 1,937 |
-| 0.30 | 1,456 |
-| 0.40 | 962 |
-| 0.50 | 695 |
-| 0.60 | 499 |
-| 0.70 | 367 |
+At confidence 0.4 (962 rules):
+- 112 rules have a confidence above 0.95; 110 of them conclude new low (52), franchise (40) or independent (18). They are obvious.
+- 360 rules (37%) have a lift between 1.7 and 2.05. For a conclusion with a support of about 0.5 the maximum lift is about 2.
+- 123 rules have a lift between 0.9 and 1.1, so almost no relation.
 
-The number of rules also falls fast, and the histogram of confidence and lift
-(`figures/pattern_rule_metric_histograms.pdf`) shows why: most rules have a confidence between
-0.4 and 0.7 and a lift around 1, and only a few reach a lift above 2.
-
-### 4. The strongest rules
-
-Among the rules that do not use the rating, the highest lift at support 5% and confidence 0.4
-all describe the same group: franchises with many listings, a high share of new cars and SUV
-crossovers.
+Without the redundant rules (confidence at least 0.02 higher than every shorter rule with the same conclusion), 249 of the 967 rules with one item on the right are left (confidence ≥ 0.2):
 
 | Rule | Support | Confidence | Lift |
 |---|---|---|---|
-| `pct_is_new=medium` → `franchise_franchise, n_listings=medium` | 0.068 | 0.502 | 2.78 |
-| `daysonmarket_median=high, franchise_franchise, n_listings=high` → `pct_is_new=high, body_suv_crossover` | 0.058 | 0.696 | 2.65 |
-| `franchise_franchise, n_listings=high, daysonmarket_median=high` → `pct_is_new=high` | 0.073 | 0.876 | 2.63 |
-| `pct_is_new=high, daysonmarket_median=medium` → `franchise_franchise, n_listings=high` | 0.093 | 0.787 | 2.63 |
+| listings medium + franchise → new medium | 0.068 | 0.378 | 2.78 |
+| days high + listings high + franchise → new high | 0.073 | 0.876 | 2.63 |
+| listings high + franchise → new high | 0.241 | 0.803 | 2.41 |
+| days medium + new high → listings high | 0.093 | 0.787 | 2.37 |
+| sedan + days medium + new low → independent | 0.053 | 0.979 | 1.99 |
+| days low + independent → listings low | 0.113 | 0.672 | 1.98 |
 
-These rules describe a type of seller: a franchise dealer with a large stock of new cars that
-stays on the market longer. They are descriptive, not causal: nothing says that being a
-franchise makes the cars new, it is simply the same kind of business.
+### 4. Rules about the rating
 
-### 5. Using the rules to predict the rating
+A rule for low with confidence 0.4 would need a lift of at least 0.4 / 0.186 = 2.15, and there is none. So the rules start from confidence 0.2 and are compared by lift.
 
-We kept only rules with one rating on the right side and no rating on the left side, so the
-prediction never uses the answer. For every seller we take the matching rule with the highest
-confidence, and the majority rating when no rule matches.
+| Rule | Support | Confidence | Lift |
+|---|---|---|---|
+| listings high → low | 0.084 | 0.252 | 1.35 |
+| new high → low | 0.077 | 0.231 | 1.24 |
+| franchise → low | 0.107 | 0.210 | 1.13 |
+| days low + franchise → medium | 0.107 | 0.626 | 1.14 |
+| listings high → medium | 0.207 | 0.624 | 1.14 |
+| days high + listings low → high | 0.052 | 0.435 | 1.63 |
+| listings low → high | 0.139 | 0.409 | 1.54 |
+| days high + independent → high | 0.062 | 0.367 | 1.38 |
+| independent → high | 0.163 | 0.332 | 1.25 |
 
-The confidence and lift thresholds were chosen on the training sellers, maximizing the macro F1,
-and then used once on the test sellers. The best choice was lift above 1.2 and confidence at
-least 0.2, which keeps 9 rules.
+Small independent sellers have a high rating more often. The rating is linked to the other characteristics much less than these are linked to each other.
 
-| | Accuracy | Macro F1 |
+### 5. Predicting the rating
+
+- Only rules with the rating on the right and without it on the left. Each seller gets the class of the first matching rule, sorted by confidence or by lift; without a rule, medium.
+- **Tested** (5-fold cross-validation on the training part, cuts and rules learned again in each fold): support 0.02, 0.05, 0.10; lift 1.0, 1.1, 1.2, 1.3, 1.5; confidence 0.2, 0.25, 0.3, 0.4, 0.5; two orders. 134 configurations gave rules in every fold.
+- **Chosen with the macro F1:** support 0.05, lift 1.3, confidence 0.25: macro F1 0.391 (std 0.009), accuracy 0.399. The rule of the classification (accuracy ≥ 0.547) was not used, because the configurations that reach it have a macro F1 of at most 0.288, below the random guess.
+- On the whole training part: 15 rules (12 for high, 3 for low). The two orders give the same predictions.
+
+Test part:
+
+| Model | Accuracy | Macro F1 |
 |---|---|---|
-| Majority rating | 0.5473 | 0.2358 |
-| Rules | 0.5242 | 0.3628 |
+| always medium | 0.547 | 0.236 |
+| random guess | 0.405 | 0.333 |
+| Decision Tree | 0.557 | 0.380 |
+| KNN | 0.540 | 0.378 |
+| Naive Bayes | 0.510 | 0.395 |
+| **rules** | **0.386** | **0.379** |
 
-| Real rating | Predicted high | Predicted medium |
-|---|---|---|
-| high | 0.504 | 0.496 |
-| medium | 0.287 | 0.713 |
-| low | 0.264 | 0.736 |
+| Class | Precision | Recall | F1 |
+|---|---|---|---|
+| low | 0.239 | 0.410 | 0.302 |
+| medium | 0.570 | 0.293 | 0.387 |
+| high | 0.373 | 0.559 | 0.447 |
 
-### 6. What the numbers say
+Confusion matrix:
 
-All 9 selected rules predict the same thing, `rating=high`, and they all start from a small
-number of listings, alone or together with an independent franchise, a low share of new cars or
-a SUV. In words: sellers with a small stock are more often rated high.
+| True | low | medium | high |
+|---|---|---|---|
+| low | 317 | 194 | 263 |
+| medium | 828 | 667 | 778 |
+| high | 179 | 309 | 618 |
 
-The rules lose a little accuracy against the majority prediction but gain a lot of macro F1,
-because the majority prediction never finds a single high rated seller. Half of the truly high
-rated sellers are caught, at the price of labelling a quarter of the low rated sellers as high.
+1,170 test sellers (28%) match no rule; these are all the medium predictions. The rules find more low and high sellers than the tree, but with many false alarms, like the balanced tree. They are not a better classifier.
 
-The honest reading is that the inventory items carry a little information about the rating, not
-a lot. The rating is probably driven by things the dataset does not contain, such as the
-reputation of the dealer or the quality of the single listings.
+### 6. Limits
 
-### 7. Limits
-
-- We discretized only three numeric variables and did not include price, so the item set is
-  small. A wider item set would give more rules but also many more spurious ones.
-- The rules are mined on the training sellers and the thresholds are chosen on the same sellers,
-  so the training F1 is optimistic. The test numbers are the ones to trust.
-- The prediction is a single rule per seller, the one with the highest confidence. A voting
-  scheme over all matching rules could be better, but it is also much harder to explain.
-
-### Figures
-
-- `figures/pattern_itemsets_by_support.pdf` – frequent itemsets against minimum support.
-- `figures/pattern_rules_by_confidence.pdf` – number of rules against minimum confidence.
-- `figures/pattern_rule_metric_histograms.pdf` – confidence and lift of the rules.
+- The cuts lose information; other cuts or variables would give other patterns.
+- The rules show what appears together, not a cause.
+- One rule decides for each seller; a vote between more rules was not tested.
