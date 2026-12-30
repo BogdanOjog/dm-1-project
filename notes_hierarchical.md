@@ -30,7 +30,7 @@ Single and average linkage produce one cluster with almost all sellers, plus clu
 
 ### 3. Manhattan distance
 
-The guidelines ask to choose the distance function, so single, complete and average linkage were repeated with the Manhattan distance (Ward is defined only for the Euclidean distance).
+The distance function was also varied: single, complete and average linkage were repeated with the Manhattan distance (Ward is defined only for the Euclidean distance).
 
 - Single and average: the same chaining (largest cluster 98.3–100%, smallest 1–25 sellers). So the chaining does not come from the way the distance is measured, but from the bridge of intermediate sellers.
 - Complete, k = 3: largest cluster 45.7%, smallest 1,360, silhouette 0.231, Davies-Bouldin 1.742, Calinski-Harabasz 3,686, much better than complete with the Euclidean distance (silhouette 0.143, smallest cluster 487). k = 2 is unbalanced (90.2%), and from k = 4 there are clusters of 22 and 7 sellers.

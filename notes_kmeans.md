@@ -183,19 +183,33 @@ All have only used cars and few listings (5 to 57). 8 sell mostly electric cars 
 
 ### 11. Comparison with random data
 
-As a check of the structure, K-Means was run 20 times on random data of the same size, and the silhouette of the real data was compared with the random ones (on a sample of 5,000 sellers).
+As a check of the structure, K-Means was run 20 times on random data of the same size, and the silhouette of the real data was compared with the random ones (on a sample of 5,000 sellers). Two kinds of random data were used:
+- **uniform:** points spread evenly between the minimum and the maximum of each variable;
+- **permuted:** the values of each variable are shuffled between sellers, so each variable keeps its distribution but the relations between variables are lost.
 
-| Configuration | Real | Uniform random (mean) | z | Permuted random (mean) | z |
+z = how many standard deviations the real value is above the mean of the random ones.
+
+**Final configuration (7 variables, 13,833 sellers):**
+
+| k | Real | Uniform (mean) | Uniform (max) | z | Permuted (mean) | Permuted (max) | z |
+|---|---|---|---|---|---|---|---|
+| 2 | 0.308 | 0.231 | 0.238 | 25.1 | 0.142 | 0.144 | 137.6 |
+| 3 | 0.241 | 0.205 | 0.212 | 13.0 | 0.132 | 0.135 | 83.4 |
+| 7 | 0.213 | 0.154 | 0.158 | 33.8 | 0.121 | 0.129 | 17.1 |
+
+**Interpretation**
+
+For every k the real data are better than all the 20 random datasets, of both kinds. So the clusters are not produced by chance: they come from the way the variables are related to each other (for example, sellers with many new cars also have low mileage and many listings). At the same time the silhouette stays low (at most 0.31), and DBSCAN finds one dense cloud: the structure is real, but the groups touch each other. The sellers form a continuum with a clear structure, and the clusters are useful cuts of it.
+
+**First version of the test (before removing the 10 sellers above 60 MPG):**
+
+| Configuration | Real | Uniform (mean) | z | Permuted (mean) | z |
 |---|---|---|---|---|---|
 | 12 variables, k = 3 | 0.189 | 0.214 | −12.6 | 0.074 | 35.5 |
 | 7 variables, k = 8 (all sellers) | 0.208 | 0.182 | 6.0 | 0.124 | 19.4 |
 | 7 variables, k = 2 (all sellers) | 0.317 | 0.330 | −3.6 | 0.145 | 53.4 |
 
-Uniform random data: points spread evenly between the minimum and the maximum of each variable. Permuted data: the values of each variable are shuffled between sellers, so each variable keeps its distribution but the relations between variables are lost.
-
-**Interpretation**
-
-Against uniform random data, two of the three configurations are worse: cutting our data, a dense centre with long tails, gives less clean borders than cutting evenly spread points. Against permuted data, all three are much better: the variables are related to each other (for example, sellers with many new cars also have low mileage and many listings), and K-Means uses these relations. Together: the sellers differ in a consistent way, but they do not form separated groups. They form a continuum, and the clusters are useful cuts of this continuum rather than groups that exist by themselves.
+Here two configurations were worse than the uniform data. For k = 2 on the 7 variables, the real silhouette is almost the same as in the final test (0.317 and 0.308), but the uniform one drops from 0.330 to 0.231. The change is therefore in the random data: the 10 sellers (up to 105 MPG) stretch the range of the highway fuel economy, and the uniform points are spread over that almost empty range, where they are easy to cut into groups (**hypothesis**). The uniform test depends on the extreme values; the permuted one gave the same conclusion both times. Only the final test is used in the report.
 
 ---
 
